@@ -60,7 +60,11 @@ def parse_date(value: str):
 
 def reached_threshold(rec: dict) -> bool:
     votes = rec.get("votes") or 0
-    threshold = rec.get("threshold") or 6000
+    threshold = rec.get("threshold")
+    if not threshold:
+        # threshold was 10000 until ~2021, 6000 after
+        pub_year = (rec.get("date_published") or "")[:4]
+        threshold = 10000 if pub_year and pub_year < "2021" else 6000
     if votes >= threshold:
         return True
     return rec.get("status") in {
