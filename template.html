@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Петиції Києва — аналітичний дашборд</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f6f1e7; --paper-2:#efe7d8; --card:#fbf8f1; --ink:#191b22; --ink-soft:#4b4d56;
+  --muted:#857f70; --line:#d8d0bd;
+  --blue:#0b4ea2; --blue-soft:#9db9dd; --amber:#d9921d; --amber-soft:#ecd3a4;
+  --green:#2e7d4f; --red:#b3402e;
+  --serif-display:'Unbounded', 'Arial Black', sans-serif;
+  --body:'IBM Plex Sans', 'Helvetica Neue', sans-serif;
+  --mono:'IBM Plex Mono', ui-monospace, monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{
+  background:var(--paper); color:var(--ink); font-family:var(--body);
+  font-size:15px; line-height:1.55;
+  background-image:radial-gradient(rgba(25,27,34,.045) 1px, transparent 1px);
+  background-size:26px 26px;
+}
+a{color:var(--blue)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+
+/* ---------- header ---------- */
+header{
+  border-bottom:3px solid var(--ink); position:relative; overflow:hidden;
+  background:linear-gradient(180deg, var(--paper) 0%, var(--paper-2) 100%);
+}
+.masthead{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;padding:42px 0 10px;flex-wrap:wrap}
+.kicker{font-family:var(--mono);font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--blue);margin-bottom:10px}
+h1{font-family:var(--serif-display);font-weight:800;font-size:clamp(30px,4.6vw,56px);line-height:1.04;letter-spacing:-.01em}
+h1 .accent{color:var(--blue)}
+.sub{margin:14px 0 6px;max-width:680px;color:var(--ink-soft)}
+.stamp{
+  font-family:var(--mono);font-size:11.5px;color:var(--muted);
+  border:1.5px solid var(--line);padding:8px 12px;background:var(--card);
+  transform:rotate(1.6deg); white-space:nowrap;
+}
+.leaf{position:absolute;right:-40px;top:-50px;width:300px;opacity:.10;pointer-events:none;transform:rotate(18deg)}
+
+/* KPI strip */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;border:2px solid var(--ink);background:var(--ink);gap:2px;margin:26px 0 38px;box-shadow:6px 6px 0 rgba(25,27,34,.14)}
+.kpi{background:var(--card);padding:18px 18px 14px;position:relative;opacity:0;transform:translateY(10px);animation:rise .55s cubic-bezier(.2,.7,.2,1) forwards}
+.kpi:nth-child(1){animation-delay:.05s}.kpi:nth-child(2){animation-delay:.13s}.kpi:nth-child(3){animation-delay:.21s}.kpi:nth-child(4){animation-delay:.29s}.kpi:nth-child(5){animation-delay:.37s}.kpi:nth-child(6){animation-delay:.45s}
+@keyframes rise{to{opacity:1;transform:none}}
+.kpi b{display:block;font-family:var(--serif-display);font-weight:600;font-size:clamp(22px,2.6vw,34px);letter-spacing:-.02em}
+.kpi span{font-size:12.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi.hl{background:var(--blue);color:#fff}
+.kpi.hl span{color:#cfdef5}
+.kpi.amber{background:var(--amber);color:#221a06}
+.kpi.amber span{color:#6b5523}
+
+/* ---------- tabs ---------- */
+nav.tabs{position:sticky;top:0;z-index:50;background:var(--paper);border-bottom:2px solid var(--ink);overflow-x:auto;scrollbar-width:none}
+nav.tabs::-webkit-scrollbar{display:none}
+nav.tabs .wrap{display:flex;gap:4px}
+.tab{
+  font-family:var(--mono);font-size:13px;letter-spacing:.04em;white-space:nowrap;
+  padding:13px 16px 11px;border:none;background:none;cursor:pointer;color:var(--ink-soft);
+  border-bottom:3px solid transparent;margin-bottom:-2px;transition:color .15s;
+}
+.tab:hover{color:var(--ink)}
+.tab.on{color:var(--blue);border-bottom-color:var(--blue);font-weight:500}
+
+/* ---------- sections / cards ---------- */
+main{padding:36px 0 80px}
+section.view{display:none}
+section.view.on{display:block;animation:fadein .35s ease}
+@keyframes fadein{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.grid{display:grid;gap:22px}
+.g2{grid-template-columns:1fr 1fr}
+.g32{grid-template-columns:3fr 2fr}
+.g23{grid-template-columns:2fr 3fr}
+@media(max-width:900px){.g2,.g32,.g23{grid-template-columns:1fr}}
+.card{
+  background:var(--card);border:1.5px solid var(--ink);padding:22px;
+  box-shadow:5px 5px 0 rgba(25,27,34,.10);
+}
+.card h3{font-family:var(--serif-display);font-weight:600;font-size:16px;margin-bottom:4px}
+.card .note{font-size:12.5px;color:var(--muted);margin-bottom:14px}
+.chart-box{position:relative;height:330px}
+.chart-box.tall{height:430px}
+.chart-box.short{height:240px}
+.mb{margin-bottom:22px}
+.statline{font-family:var(--mono);font-size:13px;color:var(--ink-soft);margin-top:10px}
+.statline b{color:var(--ink)}
+
+/* fact callouts */
+.fact{border-left:4px solid var(--amber);background:var(--paper-2);padding:12px 16px;font-size:14px;margin-top:14px}
+.fact b{font-family:var(--serif-display);font-weight:600;font-size:13.5px}
+
+/* duplicate clusters */
+.cluster{border:1.5px solid var(--line);background:var(--card);margin-bottom:10px}
+.cluster summary{cursor:pointer;padding:12px 16px;display:flex;gap:14px;align-items:baseline;list-style:none}
+.cluster summary::-webkit-details-marker{display:none}
+.cluster summary:hover{background:var(--paper-2)}
+.cluster .n{font-family:var(--serif-display);font-weight:600;color:var(--amber);min-width:46px;font-size:18px}
+.cluster .pids{padding:4px 16px 14px 76px;font-family:var(--mono);font-size:12.5px;line-height:2}
+.cluster .pids a{margin-right:10px;white-space:nowrap}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);text-align:left;padding:8px 10px;border-bottom:2px solid var(--ink)}
+td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tr:hover td{background:var(--paper-2)}
+td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+.pill{display:inline-block;font-family:var(--mono);font-size:11px;padding:2px 8px;border:1px solid;border-radius:99px;white-space:nowrap}
+.pill.ok{color:var(--green);border-color:var(--green);background:rgba(46,125,79,.07)}
+.pill.no{color:var(--muted);border-color:var(--line)}
+.pill.act{color:var(--blue);border-color:var(--blue);background:rgba(11,78,162,.06)}
+.pill.rej{color:var(--red);border-color:var(--red);background:rgba(179,64,46,.06)}
+
+/* registry controls */
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.controls input,.controls select{
+  font-family:var(--body);font-size:14px;padding:9px 12px;border:1.5px solid var(--ink);
+  background:var(--card);color:var(--ink);outline:none;
+}
+.controls input:focus,.controls select:focus{box-shadow:3px 3px 0 rgba(11,78,162,.25)}
+.controls input{flex:1;min-width:220px}
+.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:18px;font-family:var(--mono);font-size:13px}
+.pager button{font-family:var(--mono);border:1.5px solid var(--ink);background:var(--card);padding:6px 13px;cursor:pointer}
+.pager button:disabled{opacity:.35;cursor:default}
+.pager button:not(:disabled):hover{background:var(--amber-soft)}
+
+footer{border-top:2px solid var(--ink);padding:22px 0 40px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+footer a{color:var(--blue)}
+</style>
+</head>
+<body>
+
+<header>
+<svg class="leaf" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg"><path fill="#0b4ea2" d="M50 8 C46 26 38 34 24 38 C36 42 42 48 44 58 C36 56 28 58 22 66 C32 68 40 72 44 80 L48 92 L52 92 L56 80 C60 72 68 68 78 66 C72 58 64 56 56 58 C58 48 64 42 76 38 C62 34 54 26 50 8 Z"/></svg>
+<div class="wrap">
+  <div class="masthead">
+    <div>
+      <div class="kicker">petition.kyivcity.gov.ua · повний зріз даних</div>
+      <h1>Петиції <span class="accent">Києва</span></h1>
+      <p class="sub">Десять років електронної демократії столиці — кожна петиція до Київради з листопада 2015-го: хто подає, що вимагає, як швидко місто підписує і чи відповідає влада.</p>
+    </div>
+    <div class="stamp" id="stamp">дані зібрано: …</div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+</div>
+</header>
+
+<nav class="tabs"><div class="wrap">
+  <button class="tab on" data-v="overview">Огляд</button>
+  <button class="tab" data-v="dynamics">Динаміка</button>
+  <button class="tab" data-v="speed">Швидкість збору</button>
+  <button class="tab" data-v="response">Відповідь влади</button>
+  <button class="tab" data-v="dupes">Дублі</button>
+  <button class="tab" data-v="topics">Категорії та автори</button>
+  <button class="tab" data-v="registry">Реєстр петицій</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- ОГЛЯД -->
+<section class="view on" id="v-overview">
+  <div class="grid g32 mb">
+    <div class="card">
+      <h3>Петиції за роками</h3>
+      <div class="note">подані та ті, що набрали поріг підписів</div>
+      <div class="chart-box"><canvas id="ch-year"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Статуси всіх петицій</h3>
+      <div class="note">поточний стан на дату збору даних</div>
+      <div class="chart-box"><canvas id="ch-status"></canvas></div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Скільки підписів збирають петиції</h3>
+      <div class="note">розподіл за фінальною кількістю підписів</div>
+      <div class="chart-box short"><canvas id="ch-votes"></canvas></div>
+      <div class="fact" id="fact-votes"></div>
+    </div>
+    <div class="card">
+      <h3>Частка успішних за роками</h3>
+      <div class="note">% петицій року, що зрештою набрали поріг</div>
+      <div class="chart-box short"><canvas id="ch-srate"></canvas></div>
+      <div class="fact" id="fact-srate"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ДИНАМІКА -->
+<section class="view" id="v-dynamics">
+  <div class="card mb">
+    <h3>Подання петицій за місяцями, 2015–2026</h3>
+    <div class="note">кожна точка — кількість нових петицій за місяць; позначено початок повномасштабного вторгнення</div>
+    <div class="chart-box tall"><canvas id="ch-month"></canvas></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>До та після 24.02.2022</h3>
+      <div class="note">середня кількість петицій на місяць</div>
+      <div class="chart-box short"><canvas id="ch-war"></canvas></div>
+      <div class="fact" id="fact-war"></div>
+    </div>
+    <div class="card">
+      <h3>Сезонність</h3>
+      <div class="note">сумарно петицій за календарними місяцями, всі роки</div>
+      <div class="chart-box short"><canvas id="ch-season"></canvas></div>
+      <div class="fact" id="fact-season"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ШВИДКІСТЬ -->
+<section class="view" id="v-speed">
+  <div class="grid g23 mb">
+    <div class="card">
+      <h3>За скільки днів набирають поріг</h3>
+      <div class="note">петиції, що зібрали необхідну кількість підписів</div>
+      <div class="chart-box"><canvas id="ch-speed-hist"></canvas></div>
+      <div class="statline" id="speed-stats"></div>
+    </div>
+    <div class="card">
+      <h3>Медіанна швидкість за роками</h3>
+      <div class="note">днів до порогу; смуга — міжквартильний розмах (25–75%)</div>
+      <div class="chart-box"><canvas id="ch-speed-year"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Найшвидші петиції в історії</h3>
+    <div class="note">від публікації до останнього підпису</div>
+    <table id="tbl-fastest"></table>
+  </div>
+</section>
+
+<!-- ВІДПОВІДЬ -->
+<section class="view" id="v-response">
+  <div class="grid g32 mb">
+    <div class="card">
+      <h3>Скільки чекати на відповідь міського голови</h3>
+      <div class="note">днів від публікації петиції до події «Відповідь» у хроніці; медіана за роками</div>
+      <div class="chart-box"><canvas id="ch-resp-year"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Загалом по всіх роках</h3>
+      <div class="note" id="resp-note"></div>
+      <div id="resp-big" style="font-family:var(--serif-display);font-size:64px;font-weight:800;color:var(--blue);line-height:1"></div>
+      <div class="statline" id="resp-stats"></div>
+      <div class="fact" id="fact-resp"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ДУБЛІ -->
+<section class="view" id="v-dupes">
+  <div class="kpis mb" id="dupe-kpis" style="margin-top:0"></div>
+  <div class="card mb">
+    <h3>Як рахуємо</h3>
+    <p style="max-width:860px">Тексти всіх петицій (назва + зміст) порівняно попарно методом TF-IDF із косинусною схожістю.
+    «Сувора» оцінка (схожість ≥ 0.75) ловить практично ідентичні тексти — повторні подання та копії.
+    «М'яка» (≥ 0.60) додає петиції про одне й те саме питання, переказане іншими словами. Реальна частка дублів — між цими двома оцінками.</p>
+  </div>
+  <div class="card">
+    <h3>Найбільші кластери повторюваних петицій</h3>
+    <div class="note">натисніть на кластер, щоб побачити номери петицій</div>
+    <div id="clusters"></div>
+  </div>
+</section>
+
+<!-- КАТЕГОРІЇ ТА АВТОРИ -->
+<section class="view" id="v-topics">
+  <div class="card mb">
+    <h3>Про що просять кияни</h3>
+    <div class="note">тематичні напрямки: всього петицій та з них успішних</div>
+    <div class="chart-box" style="height:640px"><canvas id="ch-cats"></canvas></div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Найрезультативніші теми</h3>
+      <div class="note">частка успішних серед напрямків із 50+ петицій</div>
+      <div class="chart-box"><canvas id="ch-cat-rate"></canvas></div>
+    </div>
+    <div class="card">
+      <h3>Найактивніші автори</h3>
+      <div class="note">скільки петицій подали та скільки з них успішні</div>
+      <table id="tbl-authors"></table>
+    </div>
+  </div>
+</section>
+
+<!-- РЕЄСТР -->
+<section class="view" id="v-registry">
+  <div class="card">
+    <h3>Усі петиції</h3>
+    <div class="note" id="reg-count"></div>
+    <div class="controls">
+      <input id="f-q" type="search" placeholder="Пошук за назвою…">
+      <select id="f-year"><option value="">Усі роки</option></select>
+      <select id="f-status"><option value="">Усі статуси</option></select>
+      <select id="f-ok"><option value="">Поріг: будь-як</option><option value="1">Набрали поріг</option><option value="0">Не набрали</option></select>
+      <select id="f-sort">
+        <option value="d-">Нові спершу</option><option value="d+">Старі спершу</option>
+        <option value="v-">Більше підписів</option><option value="sp+">Найшвидші</option>
+      </select>
+    </div>
+    <table id="tbl-reg"></table>
+    <div class="pager">
+      <button id="pg-prev">←</button><span id="pg-info"></span><button id="pg-next">→</button>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer><div class="wrap">
+  Дані: <a href="https://petition.kyivcity.gov.ua" target="_blank" rel="noopener">petition.kyivcity.gov.ua</a> · зібрано та проаналізовано автоматично · побудовано з Chart.js ·
+  швидкість збору підписів оцінено за датою останнього підпису, для петицій без зупинки збору це наближення
+</div></footer>
+
+<script>/*__CHARTJS__*/</script>
+<script id="data" type="application/json">__DATA_JSON__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const fmt = n => n.toLocaleString('uk-UA');
+const INK = '#191b22', MUTED = '#857f70', LINE = '#d8d0bd',
+      BLUE = '#0b4ea2', AMBER = '#d9921d', GREEN = '#2e7d4f', RED = '#b3402e';
+
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.font.size = 12.5;
+Chart.defaults.color = '#4b4d56';
+Chart.defaults.borderColor = LINE;
+Chart.defaults.plugins.legend.labels.boxWidth = 14;
+Chart.defaults.plugins.legend.labels.boxHeight = 14;
+Chart.defaults.plugins.tooltip.backgroundColor = INK;
+Chart.defaults.plugins.tooltip.titleFont = {family:"'IBM Plex Mono', monospace", size:12};
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 2;
+
+document.getElementById('stamp').textContent = 'дані зібрано: ' + D.generated;
+
+/* ---------- KPI strip ---------- */
+const T = D.totals;
+const medSpeed = D.speed.overall ? Math.round(D.speed.overall.median) : '—';
+document.getElementById('kpis').innerHTML = `
+  <div class="kpi hl"><b>${fmt(T.petitions)}</b><span>петицій з 2015 року</span></div>
+  <div class="kpi"><b>${fmt(T.success)}</b><span>набрали поріг підписів</span></div>
+  <div class="kpi amber"><b>${T.success_pct}%</b><span>успішність</span></div>
+  <div class="kpi"><b>${medSpeed} дн</b><span>медіана збору порогу</span></div>
+  <div class="kpi"><b>${(T.signatures/1e6).toFixed(1).replace('.',',')} млн</b><span>підписів усього</span></div>
+  <div class="kpi"><b>${fmt(T.authors)}</b><span>унікальних авторів</span></div>`;
+
+/* ---------- tabs ---------- */
+const tabs = document.querySelectorAll('.tab');
+tabs.forEach(t => t.addEventListener('click', () => {
+  tabs.forEach(x => x.classList.remove('on'));
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  t.classList.add('on');
+  document.getElementById('v-' + t.dataset.v).classList.add('on');
+}));
+
+/* ---------- ОГЛЯД ---------- */
+const years = Object.keys(D.by_year);
+new Chart(ch('ch-year'), {type:'bar', data:{labels:years, datasets:[
+  {label:'Подано', data:years.map(y=>D.by_year[y].total), backgroundColor:'#9db9dd', borderColor:BLUE, borderWidth:1.5},
+  {label:'Набрали поріг', data:years.map(y=>D.by_year[y].success), backgroundColor:AMBER, borderColor:'#a06b10', borderWidth:1.5},
+]}, options:{maintainAspectRatio:false, scales:{x:{grid:{display:false}}, y:{grid:{color:'rgba(25,27,34,.08)'}}}}});
+
+const stLabels = Object.keys(D.statuses), stVals = stLabels.map(k=>D.statuses[k]);
+const stColors = stLabels.map(s =>
+  s.includes('Реалізовано') ? GREEN :
+  s==='На реалізації' ? '#5d9e7c' :
+  s==='Підтримано' ? AMBER :
+  s==='На розгляді' ? '#c9b458' :
+  s==='Не підтримано' ? RED :
+  s==='Підписання завершено' ? '#b9b2a0' :
+  s.includes('Триває') ? BLUE : MUTED);
+new Chart(ch('ch-status'), {type:'doughnut', data:{labels:stLabels, datasets:[{data:stVals, backgroundColor:stColors, borderColor:'#fbf8f1', borderWidth:2}]},
+  options:{maintainAspectRatio:false, cutout:'55%', plugins:{legend:{position:'right'}}}});
+
+const vh = D.votes_hist, vhOrder = ['0-10','11-50','51-100','101-500','501-1000','1001-3000','3001-5999','6000+'];
+new Chart(ch('ch-votes'), {type:'bar', data:{labels:vhOrder, datasets:[{label:'Петицій', data:vhOrder.map(k=>vh[k]||0),
+  backgroundColor:vhOrder.map(k=>k==='6000+'?AMBER:'#9db9dd'), borderColor:vhOrder.map(k=>k==='6000+'?'#a06b10':BLUE), borderWidth:1.5}]},
+  options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:'rgba(25,27,34,.08)'}}}}});
+const under100 = (vh['0-10']||0)+(vh['11-50']||0)+(vh['51-100']||0);
+document.getElementById('fact-votes').innerHTML =
+  `<b>${Math.round(100*under100/T.petitions)}%</b> петицій так і не зібрали навіть 100 підписів.`;
+
+const sRates = years.map(y => D.by_year[y].total ? +(100*D.by_year[y].success/D.by_year[y].total).toFixed(1) : 0);
+new Chart(ch('ch-srate'), {type:'line', data:{labels:years, datasets:[{label:'% успішних', data:sRates,
+  borderColor:BLUE, backgroundColor:'rgba(11,78,162,.08)', fill:true, tension:.3, pointBackgroundColor:BLUE, pointRadius:4}]},
+  options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{ticks:{callback:v=>v+'%'}, grid:{color:'rgba(25,27,34,.08)'}}}}});
+const bestY = years[sRates.indexOf(Math.max(...sRates))];
+document.getElementById('fact-srate').innerHTML =
+  `Найрезультативніший рік — <b>${bestY}</b>: поріг набирали ${Math.max(...sRates)}% петицій.`;
+
+/* ---------- ДИНАМІКА ---------- */
+const months = Object.keys(D.by_month), mVals = months.map(k=>D.by_month[k]);
+const warIdx = months.indexOf('2022-02');
+const warLine = {id:'warLine', afterDraw(chart){
+  if (warIdx < 0) return;
+  const x = chart.scales.x.getPixelForValue(warIdx), {top, bottom} = chart.chartArea, c = chart.ctx;
+  c.save(); c.strokeStyle = RED; c.setLineDash([5,4]); c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(x, top); c.lineTo(x, bottom); c.stroke();
+  c.fillStyle = RED; c.font = "11px 'IBM Plex Mono'"; c.textAlign = 'left';
+  c.fillText('24.02.2022', x+6, top+14); c.restore();
+}};
+new Chart(ch('ch-month'), {type:'line', data:{labels:months, datasets:[{label:'Петицій за місяць', data:mVals,
+  borderColor:BLUE, borderWidth:1.8, pointRadius:0, tension:.25, fill:true, backgroundColor:'rgba(11,78,162,.07)'}]},
+  options:{maintainAspectRatio:false, interaction:{mode:'index', intersect:false}, plugins:{legend:{display:false}},
+    scales:{x:{ticks:{maxTicksLimit:14, callback(v){const l=this.getLabelForValue(v); return l.endsWith('-01')?l.slice(0,4):''}}, grid:{display:false}},
+            y:{grid:{color:'rgba(25,27,34,.08)'}}}}, plugins:[warLine]});
+
+const preWar = months.filter(m=>m<'2022-02'), postWar = months.filter(m=>m>='2022-03');
+const avg = a => a.length ? a.reduce((s,m)=>s+D.by_month[m],0)/a.length : 0;
+const preAvg = +avg(preWar).toFixed(1), postAvg = +avg(postWar).toFixed(1);
+new Chart(ch('ch-war'), {type:'bar', data:{labels:['до вторгнення','після 24.02.2022'], datasets:[{data:[preAvg, postAvg],
+  backgroundColor:['#9db9dd', AMBER], borderColor:[BLUE,'#a06b10'], borderWidth:1.5}]},
+  options:{maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}}, scales:{x:{grid:{color:'rgba(25,27,34,.08)'}}, y:{grid:{display:false}}}}});
+document.getElementById('fact-war').innerHTML =
+  `Після повномасштабного вторгнення активність ${postAvg<preAvg?'впала':'зросла'} у <b>${(Math.max(preAvg,postAvg)/Math.min(preAvg,postAvg)).toFixed(1)}×</b>: з ${preAvg} до ${postAvg} петицій на місяць.`;
+
+const seasonNames = ['Січ','Лют','Бер','Кві','Тра','Чер','Лип','Сер','Вер','Жов','Лис','Гру'];
+const season = Array(12).fill(0);
+months.forEach(m => season[+m.slice(5)-1] += D.by_month[m]);
+new Chart(ch('ch-season'), {type:'bar', data:{labels:seasonNames, datasets:[{data:season,
+  backgroundColor:season.map((v,i)=>v===Math.max(...season)?AMBER:'#9db9dd'),
+  borderColor:season.map((v,i)=>v===Math.max(...season)?'#a06b10':BLUE), borderWidth:1.5}]},
+  options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:'rgba(25,27,34,.08)'}}}}});
+document.getElementById('fact-season').innerHTML =
+  `Найактивніший місяць — <b>${seasonNames[season.indexOf(Math.max(...season))]}</b>, найтихіший — <b>${seasonNames[season.indexOf(Math.min(...season))]}</b>.`;
+
+/* ---------- ШВИДКІСТЬ ---------- */
+const sh = D.speed.hist, shOrder = ['0-3','4-7','8-14','15-30','31-60','61+'];
+new Chart(ch('ch-speed-hist'), {type:'bar', data:{labels:shOrder.map(l=>l+' дн'), datasets:[{data:shOrder.map(k=>sh[k]||0),
+  backgroundColor:AMBER, borderColor:'#a06b10', borderWidth:1.5}]},
+  options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{grid:{color:'rgba(25,27,34,.08)'}}}}});
+const so = D.speed.overall;
+if (so) document.getElementById('speed-stats').innerHTML =
+  `n=<b>${so.n}</b> · медіана <b>${so.median} дн</b> · 25–75%: <b>${so.p25}–${so.p75} дн</b> · середнє ${so.mean} дн`;
+
+const spYears = Object.keys(D.speed.by_year).filter(y => D.speed.by_year[y] && D.speed.by_year[y].n >= 3);
+new Chart(ch('ch-speed-year'), {type:'line', data:{labels:spYears, datasets:[
+  {label:'p75', data:spYears.map(y=>D.speed.by_year[y].p75), borderColor:'transparent', backgroundColor:'rgba(217,146,29,.18)', fill:'+1', pointRadius:0},
+  {label:'p25', data:spYears.map(y=>D.speed.by_year[y].p25), borderColor:'transparent', pointRadius:0, fill:false},
+  {label:'медіана', data:spYears.map(y=>D.speed.by_year[y].median), borderColor:AMBER, borderWidth:2.5, pointBackgroundColor:AMBER, pointRadius:4, tension:.3},
+]}, options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{filter:i=>i.datasetIndex===2}},
+  scales:{x:{grid:{display:false}}, y:{title:{display:true, text:'днів'}, grid:{color:'rgba(25,27,34,.08)'}}}}});
+
+document.getElementById('tbl-fastest').innerHTML =
+  '<tr><th>№</th><th>Петиція</th><th class="num">Рік</th><th class="num">Днів</th><th class="num">Підписів</th></tr>' +
+  D.speed.fastest.map(r =>
+    `<tr><td class="num"><a href="https://petition.kyivcity.gov.ua/petition/?pid=${r.pid}" target="_blank" rel="noopener">${r.pid}</a></td>
+     <td>${esc(r.title)}</td><td class="num">${r.year||''}</td><td class="num"><b>${r.days}</b></td><td class="num">${fmt(r.votes)}</td></tr>`).join('');
+
+/* ---------- ВІДПОВІДЬ ---------- */
+const ro = D.response.overall;
+if (ro) {
+  document.getElementById('resp-big').textContent = Math.round(ro.median) + ' дн';
+  document.getElementById('resp-note').textContent = `медіанний час відповіді (${ro.n} петицій з подією «Відповідь»)`;
+  document.getElementById('resp-stats').innerHTML = `25–75%: <b>${ro.p25}–${ro.p75} дн</b> · середнє ${ro.mean} дн · максимум ${ro.max} дн`;
+  document.getElementById('fact-resp').innerHTML = `За законом про звернення громадян відповідь на підтриману петицію має бути надана впродовж <b>10 робочих днів</b> після оприлюднення інформації про її підтримку.`;
+}
+const rYears = Object.keys(D.response.by_year).filter(y => D.response.by_year[y] && D.response.by_year[y].n >= 3);
+new Chart(ch('ch-resp-year'), {type:'bar', data:{labels:rYears, datasets:[{label:'медіана, днів', data:rYears.map(y=>D.response.by_year[y].median),
+  backgroundColor:'#9db9dd', borderColor:BLUE, borderWidth:1.5}]},
+  options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{title:{display:true, text:'днів від публікації'}, grid:{color:'rgba(25,27,34,.08)'}}}}});
+
+/* ---------- ДУБЛІ ---------- */
+const du = D.duplicates;
+document.getElementById('dupe-kpis').innerHTML = `
+  <div class="kpi amber"><b>${du.strict.pct_extra}%</b><span>зайвих дублів (сувора оцінка)</span></div>
+  <div class="kpi"><b>${du.soft.pct_extra}%</b><span>зайвих дублів (м'яка оцінка)</span></div>
+  <div class="kpi"><b>${fmt(du.strict.clusters)}</b><span>кластерів майже ідентичних</span></div>
+  <div class="kpi"><b>${fmt(du.strict.petitions_in_clusters)}</b><span>петицій у точних кластерах</span></div>
+  <div class="kpi hl"><b>${du.soft.pct_in_clusters}%</b><span>петицій мають «близнюків» (м'яко)</span></div>`;
+document.getElementById('clusters').innerHTML = du.top_clusters.map(c => `
+  <details class="cluster"><summary><span class="n">×${c.size}</span><span>${esc(c.title)} <span style="color:var(--muted);font-size:12px">(${c.years.join(', ')})</span></span></summary>
+  <div class="pids">${c.pids.map(p=>`<a href="https://petition.kyivcity.gov.ua/petition/?pid=${p}" target="_blank" rel="noopener">№${p}</a>`).join('')}${c.size>c.pids.length?' …':''}</div></details>`).join('');
+
+/* ---------- КАТЕГОРІЇ ---------- */
+const cats = D.categories.filter(c => c.name !== 'Без категорії');
+new Chart(ch('ch-cats'), {type:'bar', data:{labels:cats.map(c=>c.name), datasets:[
+  {label:'Всього', data:cats.map(c=>c.total), backgroundColor:'#9db9dd', borderColor:BLUE, borderWidth:1},
+  {label:'Успішні', data:cats.map(c=>c.success), backgroundColor:AMBER, borderColor:'#a06b10', borderWidth:1},
+]}, options:{maintainAspectRatio:false, indexAxis:'y', scales:{x:{grid:{color:'rgba(25,27,34,.08)'}}, y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:11.5}}}}}});
+
+const bigCats = cats.filter(c=>c.total>=50).map(c=>({name:c.name, rate:+(100*c.success/c.total).toFixed(1)}))
+  .sort((a,b)=>b.rate-a.rate).slice(0,12);
+new Chart(ch('ch-cat-rate'), {type:'bar', data:{labels:bigCats.map(c=>c.name), datasets:[{data:bigCats.map(c=>c.rate),
+  backgroundColor:GREEN, borderColor:'#1d5536', borderWidth:1}]},
+  options:{maintainAspectRatio:false, indexAxis:'y', plugins:{legend:{display:false}, tooltip:{callbacks:{label:c=>c.parsed.x+'%'}}},
+  scales:{x:{ticks:{callback:v=>v+'%'}, grid:{color:'rgba(25,27,34,.08)'}}, y:{grid:{display:false}, ticks:{autoSkip:false, font:{size:11}}}}}});
+
+document.getElementById('tbl-authors').innerHTML =
+  '<tr><th>Автор</th><th class="num">Петицій</th><th class="num">Успішних</th></tr>' +
+  D.top_authors.map(a=>`<tr><td>${esc(a.author)}</td><td class="num">${a.total}</td><td class="num">${a.success?'<b style="color:var(--green)">'+a.success+'</b>':'0'}</td></tr>`).join('');
+
+/* ---------- РЕЄСТР ---------- */
+const P = D.petitions;
+const fy = document.getElementById('f-year'), fs = document.getElementById('f-status');
+[...new Set(P.map(p=>p.d.slice(0,4)).filter(Boolean))].sort().reverse()
+  .forEach(y => fy.insertAdjacentHTML('beforeend', `<option>${y}</option>`));
+[...new Set(P.map(p=>p.s))].sort().forEach(s => fs.insertAdjacentHTML('beforeend', `<option>${esc(s)}</option>`));
+
+let page = 0; const PER = 50;
+function pill(p){
+  if (p.s.includes('Реалізовано') || p.s==='На реалізації' || p.s==='Підтримано') return `<span class="pill ok">${esc(p.s)}</span>`;
+  if (p.s==='Не підтримано') return `<span class="pill rej">${esc(p.s)}</span>`;
+  if (p.s.includes('Триває') || p.s==='На розгляді') return `<span class="pill act">${esc(p.s)}</span>`;
+  return `<span class="pill no">${esc(p.s)}</span>`;
+}
+function renderReg(){
+  const q = document.getElementById('f-q').value.trim().toLowerCase();
+  const year = fy.value, status = fs.value, ok = document.getElementById('f-ok').value;
+  const sort = document.getElementById('f-sort').value;
+  let rows = P.filter(p =>
+    (!q || p.t.toLowerCase().includes(q)) &&
+    (!year || p.d.startsWith(year)) &&
+    (!status || p.s===status) &&
+    (ok==='' || String(p.ok)===ok));
+  const key = sort[0]==='d' ? (p=>p.d) : sort[0]==='v' ? (p=>p.v) : (p=>p.sp==null?1e9:p.sp);
+  rows.sort((a,b)=>{const ka=key(a),kb=key(b);return (ka<kb?-1:ka>kb?1:0)*(sort.endsWith('-')?-1:1)});
+  const pages = Math.max(1, Math.ceil(rows.length/PER));
+  page = Math.min(page, pages-1);
+  document.getElementById('reg-count').textContent = `знайдено ${fmt(rows.length)} петицій`;
+  document.getElementById('tbl-reg').innerHTML =
+    '<tr><th>№</th><th>Назва</th><th class="num">Дата</th><th class="num">Підписів</th><th class="num">Поріг за, дн</th><th>Статус</th></tr>' +
+    rows.slice(page*PER,(page+1)*PER).map(p=>
+      `<tr><td class="num"><a href="https://petition.kyivcity.gov.ua/petition/?pid=${p.pid}" target="_blank" rel="noopener">${p.pid}</a></td>
+       <td>${esc(p.t)}</td><td class="num">${p.d}</td><td class="num">${fmt(p.v)}</td>
+       <td class="num">${p.sp==null?'—':p.sp}</td><td>${pill(p)}</td></tr>`).join('');
+  document.getElementById('pg-info').textContent = `${page+1} / ${pages}`;
+  document.getElementById('pg-prev').disabled = page===0;
+  document.getElementById('pg-next').disabled = page>=pages-1;
+}
+['f-q','f-year','f-status','f-ok','f-sort'].forEach(id =>
+  document.getElementById(id).addEventListener('input', ()=>{page=0; renderReg();}));
+document.getElementById('pg-prev').onclick = ()=>{page--; renderReg();};
+document.getElementById('pg-next').onclick = ()=>{page++; renderReg();};
+renderReg();
+
+/* ---------- helpers ---------- */
+function ch(id){ return document.getElementById(id).getContext('2d'); }
+function esc(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+</script>
+</body>
+</html>

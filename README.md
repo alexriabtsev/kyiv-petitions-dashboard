@@ -1,0 +1,34 @@
+# Петиції Києва — аналітичний дашборд
+
+Повний аналіз електронних петицій Київради (petition.kyivcity.gov.ua) за 2015–2026
+роки: 9 263 петиції, 7 млн підписів.
+
+**Результат:** [dashboard.html](dashboard.html) — самодостатній файл, відкривається
+в будь-якому браузері.
+
+## Як оновити дані
+
+```bash
+python3 -m venv .venv
+.venv/bin/pip install requests lxml numpy scikit-learn
+
+.venv/bin/python scraper.py            # ~4 хв: детальні сторінки всіх петицій
+.venv/bin/python scrape_categories.py  # ~10 с: офіційні категорії
+.venv/bin/python analyze.py            # метрики + дублі -> data/dashboard_data.json
+.venv/bin/python build_dashboard.py    # збирання dashboard.html
+```
+
+Скрейпер resumable: повторний запуск дотягує лише нові ID.
+
+## Структура
+
+| Файл | Призначення |
+|---|---|
+| `scraper.py` | Скрейп детальних сторінок → `data/petitions.jsonl` + `data/raw/*.html.gz` |
+| `scrape_categories.py` | Мапа pid→категорія через сесійний пошук → `data/categories.json` |
+| `analyze.py` | Метрики, дублі (TF-IDF), теми → `data/dashboard_data.json` |
+| `template.html` | Шаблон дашборда (плейсхолдери для даних і Chart.js) |
+| `build_dashboard.py` | Інжекція даних → `dashboard.html` |
+
+Деталі рішень: [CHANGELOG.md](CHANGELOG.md) і
+[docs/superpowers/specs/](docs/superpowers/specs/).

@@ -1,0 +1,6 @@
+.venv/
+data/raw/
+data/scrape.log
+data/categories.log
+__pycache__/
+.DS_Store
