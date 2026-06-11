@@ -261,9 +261,17 @@ def response_days(rec: dict):
     return None
 
 
+def load_official_stats() -> dict | None:
+    path = DATA_DIR / "official_stats.json"
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
 def main() -> None:
     rows = load_petitions()
     pid_to_cat = load_category_map()
+    official = load_official_stats()
     print(f"loaded {len(rows)} petitions, {len(pid_to_cat)} category labels")
 
     by_year = defaultdict(lambda: {"total": 0, "success": 0})
@@ -320,7 +328,7 @@ def main() -> None:
                 author_success[author] += 1
 
         category = keyword_topic(rec)
-        official = pid_to_cat.get(rec["pid"], "")
+        official_cat = pid_to_cat.get(rec["pid"], "")
         cat_stats[category]["total"] += 1
         if success:
             cat_stats[category]["success"] += 1
@@ -335,7 +343,7 @@ def main() -> None:
             "ok": 1 if success else 0,
             "sp": speed,
             "c": category,
-            "co": official,
+            "co": official_cat,
         })
 
     duplicates = find_duplicates(rows)
@@ -405,6 +413,7 @@ def main() -> None:
             for k, v in sorted(cat_stats.items(), key=lambda kv: -kv[1]["total"])
         ],
         "top_authors": top_authors,
+        "official": official,
         "petitions": table,
     }
 
