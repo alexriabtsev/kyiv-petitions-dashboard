@@ -156,6 +156,7 @@ footer a{color:var(--blue)}
   <button class="tab" data-v="dynamics">Динаміка</button>
   <button class="tab" data-v="speed">Швидкість збору</button>
   <button class="tab" data-v="response">Відповідь влади</button>
+  <button class="tab" data-v="legality">Законність</button>
   <button class="tab" data-v="dupes">Дублі</button>
   <button class="tab" data-v="topics">Категорії та автори</button>
   <button class="tab" data-v="registry">Реєстр петицій</button>
@@ -257,7 +258,7 @@ footer a{color:var(--blue)}
   <div class="grid g32 mb">
     <div class="card">
       <h3>Скільки чекати на відповідь міського голови</h3>
-      <div class="note">днів від публікації петиції до події «Відповідь» у хроніці; медіана за роками</div>
+      <div class="note">календарних днів від <b>публікації</b> петиції до події «Відповідь»; медіана за роками. Включає місяці збору підписів — для оцінки дотримання дедлайну див. вкладку «Законність»</div>
       <div class="chart-box"><canvas id="ch-resp-year"></canvas></div>
     </div>
     <div class="card">
@@ -267,6 +268,47 @@ footer a{color:var(--blue)}
       <div class="statline" id="resp-stats"></div>
       <div class="fact" id="fact-resp"></div>
     </div>
+  </div>
+</section>
+
+<!-- ЗАКОННІСТЬ -->
+<section class="view" id="v-legality">
+  <div class="kpis mb" id="legal-kpis" style="margin-top:0"></div>
+  <div class="card mb">
+    <h3>Дедлайн за законом</h3>
+    <p style="max-width:920px">Стаття 23¹ Закону «Про звернення громадян»: петиція, що набрала підписи, розглядається <b>невідкладно, але не пізніше 10 робочих днів</b> з дня оприлюднення інформації про початок розгляду (його публікують протягом 3 робочих днів після набрання підписів), а відповідь оприлюднюють не пізніше наступного робочого дня. Тобто законний максимум від набрання підписів до відповіді ≈ <b>14 робочих днів</b>. Відлік ведемо від дати останнього підпису (збір зупиняється на порозі) до події «Відповідь».</p>
+  </div>
+  <div class="grid g2 mb">
+    <div class="card">
+      <h3>Робочих днів від набрання підписів до відповіді</h3>
+      <div class="note">червона зона — поза межами 10 робочих днів</div>
+      <div class="chart-box short"><canvas id="ch-legal-hist"></canvas></div>
+      <div class="statline" id="legal-stats"></div>
+    </div>
+    <div class="card">
+      <h3>Частка прострочених відповідей за роками</h3>
+      <div class="note">% петицій року, де відповідь дано пізніше ніж за 10 робочих днів</div>
+      <div class="chart-box short"><canvas id="ch-legal-year"></canvas></div>
+    </div>
+  </div>
+  <div class="card mb">
+    <h3>Найдовші прострочення</h3>
+    <div class="note">робочих днів від набрання підписів до відповіді</div>
+    <table id="tbl-legal-worst"></table>
+  </div>
+  <div class="card mb">
+    <h3>Обґрунтування відмов — пошук юридично сумнівних</h3>
+    <p style="max-width:920px" id="refusal-intro"></p>
+    <div class="fact" style="border-left-color:var(--blue)">Застереження: позначки нижче — <b>формальні маркери для перевірки юристом</b>, а не вирок. Під час ручного перегляду більшість відмов спираються на конкретні норми (рішення Київради, кодекси, межі компетенції). Єдине однозначне й системне порушення закону тут — <b>прострочення дедлайну</b>, показане вище.</p>
+  </div>
+  <div class="card">
+    <h3>Усі відмови влади (<span id="refusal-n"></span>)</h3>
+    <div class="note">статус «Не підтримано» — петиція набрала підписи, але владою відхилена. Натисніть, щоб прочитати обґрунтування</div>
+    <div class="controls">
+      <input id="rf-q" type="search" placeholder="Пошук у назвах і обґрунтуваннях…">
+      <select id="rf-flag"><option value="">Усі</option><option value="1">Лише з маркерами</option></select>
+    </div>
+    <div id="refusals"></div>
   </div>
 </section>
 
@@ -513,6 +555,67 @@ const rYears = Object.keys(D.response.by_year).filter(y => D.response.by_year[y]
 new Chart(ch('ch-resp-year'), {type:'bar', data:{labels:rYears, datasets:[{label:'медіана, днів', data:rYears.map(y=>D.response.by_year[y].median),
   backgroundColor:'#9db9dd', borderColor:BLUE, borderWidth:1.5}]},
   options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{title:{display:true, text:'днів від публікації'}, grid:{color:'rgba(25,27,34,.08)'}}}}});
+
+/* ---------- ЗАКОННІСТЬ ---------- */
+if (D.legality) {
+  const L = D.legality, tm = L.timeliness;
+  document.getElementById('legal-kpis').innerHTML = `
+    <div class="kpi amber"><b>${tm.late10_pct}%</b><span>відповідей пізніше 10 робочих днів</span></div>
+    <div class="kpi"><b>${tm.late14_pct}%</b><span>пізніше навіть 14 робочих днів</span></div>
+    <div class="kpi hl"><b>${tm.working_days.median} р.дн</b><span>медіана від набрання підписів</span></div>
+    <div class="kpi"><b>${tm.late10_count} / ${tm.n}</b><span>прострочених петицій</span></div>
+    <div class="kpi"><b>${L.refusals.total}</b><span>відмов влади з обґрунтуванням</span></div>`;
+
+  const hOrder = ['≤10','11–20','21–40','41–80','80+'];
+  new Chart(ch('ch-legal-hist'), {type:'bar', data:{labels:hOrder.map(l=>l+' р.дн'), datasets:[{data:hOrder.map(k=>tm.wd_hist[k]||0),
+    backgroundColor:hOrder.map(k=>k==='≤10'?GREEN:AMBER), borderColor:hOrder.map(k=>k==='≤10'?'#1d5536':'#a06b10'), borderWidth:1.5}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}, tooltip:{callbacks:{title:i=>i[0].label}}},
+    scales:{x:{grid:{display:false}}, y:{grid:{color:'rgba(25,27,34,.08)'}}}}});
+  document.getElementById('legal-stats').innerHTML =
+    `n=<b>${tm.n}</b> · медіана <b>${tm.working_days.median} роб. днів</b> · 25–75%: <b>${tm.working_days.p25}–${tm.working_days.p75}</b> · максимум ${tm.working_days.max} роб. днів (≈ ${tm.calendar_days.max} календарних)`;
+
+  const lYears = Object.keys(tm.by_year).filter(y => tm.by_year[y].total >= 3);
+  new Chart(ch('ch-legal-year'), {type:'line', data:{labels:lYears, datasets:[{data:lYears.map(y=>+(100*tm.by_year[y].late10/tm.by_year[y].total).toFixed(1)),
+    borderColor:RED, backgroundColor:'rgba(179,64,46,.08)', fill:true, tension:.3, pointBackgroundColor:RED, pointRadius:4}]},
+    options:{maintainAspectRatio:false, plugins:{legend:{display:false}}, scales:{x:{grid:{display:false}}, y:{max:100, ticks:{callback:v=>v+'%'}, grid:{color:'rgba(25,27,34,.08)'}}}}});
+
+  document.getElementById('tbl-legal-worst').innerHTML =
+    '<tr><th>№</th><th>Петиція</th><th class="num">Рік</th><th class="num">Роб. днів</th><th>Статус</th></tr>' +
+    tm.worst.map(t=>`<tr><td class="num"><a href="https://petition.kyivcity.gov.ua/petition/?pid=${t.pid}" target="_blank" rel="noopener">${t.pid}</a></td>
+      <td>${esc(t.title)}</td><td class="num">${t.year}</td><td class="num"><b>${t.wd}</b></td><td>${esc(t.status||'—')}</td></tr>`).join('');
+
+  // refusals corpus
+  const RF = L.refusals, labels = RF.flag_labels;
+  document.getElementById('refusal-n').textContent = RF.total;
+  const flagPairs = Object.entries(RF.flag_counts).sort((a,b)=>b[1]-a[1]);
+  document.getElementById('refusal-intro').innerHTML =
+    `Серед ${RF.total} відмов формальні маркери юридичної слабкості спрацювали у <b>${RF.flagged_count}</b>: ` +
+    flagPairs.map(([k,n])=>`${esc(labels[k])} — ${n}`).join('; ') + '.';
+
+  const refExpl = {cost_only:'💰 фінанси', competence_deflection:'⚖️ компетенція', no_legal_basis:'§ немає підстав', inexpedient:'🤷 недоцільно', claims_contradicts_law:'❌ суперечить закону'};
+  function renderRefusals(){
+    const q = document.getElementById('rf-q').value.trim().toLowerCase();
+    const onlyFlag = document.getElementById('rf-flag').value === '1';
+    const items = RF.items.filter(r =>
+      (!onlyFlag || r.flags.length) &&
+      (!q || (r.title+' '+r.ground+' '+r.response).toLowerCase().includes(q)));
+    document.getElementById('refusals').innerHTML = items.length ? items.map(r => `
+      <details class="cluster"><summary>
+        <span class="n" style="color:var(--red);min-width:62px;font-size:13px">${fmt(r.votes||0)}</span>
+        <span>${esc(r.title)} <span style="color:var(--muted);font-size:12px">(${r.year||'—'})</span>
+        ${r.flags.map(f=>`<span class="pill rej" style="margin-left:6px">${refExpl[f]||f}</span>`).join('')}</span>
+      </summary>
+      <div style="padding:6px 16px 16px 76px;font-size:13.5px;line-height:1.6">
+        <a href="https://petition.kyivcity.gov.ua/petition/?pid=${r.pid}" target="_blank" rel="noopener" style="font-family:var(--mono);font-size:12px">№${r.pid} ↗</a>
+        <p style="margin-top:8px">${esc((r.response || r.ground).slice(0,1500))}${(r.response||r.ground).length>1500?'…':''}</p>
+      </div></details>`).join('') : '<p style="color:var(--muted);padding:10px 0">Нічого не знайдено.</p>';
+  }
+  document.getElementById('rf-q').addEventListener('input', renderRefusals);
+  document.getElementById('rf-flag').addEventListener('change', renderRefusals);
+  renderRefusals();
+} else {
+  document.querySelector('.tab[data-v="legality"]').style.display = 'none';
+}
 
 /* ---------- ДУБЛІ ---------- */
 const du = D.duplicates;

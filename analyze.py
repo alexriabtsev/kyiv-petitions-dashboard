@@ -261,17 +261,16 @@ def response_days(rec: dict):
     return None
 
 
-def load_official_stats() -> dict | None:
-    path = DATA_DIR / "official_stats.json"
-    if not path.exists():
-        return None
-    return json.loads(path.read_text(encoding="utf-8"))
+def load_json(name: str):
+    path = DATA_DIR / name
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
 def main() -> None:
     rows = load_petitions()
     pid_to_cat = load_category_map()
-    official = load_official_stats()
+    official = load_json("official_stats.json")
+    legality = load_json("legality.json")
     print(f"loaded {len(rows)} petitions, {len(pid_to_cat)} category labels")
 
     by_year = defaultdict(lambda: {"total": 0, "success": 0})
@@ -414,6 +413,7 @@ def main() -> None:
         ],
         "top_authors": top_authors,
         "official": official,
+        "legality": legality,
         "petitions": table,
     }
 

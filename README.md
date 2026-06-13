@@ -15,6 +15,8 @@ python3 -m venv .venv
 .venv/bin/python scraper.py            # ~4 хв: детальні сторінки всіх петицій
 .venv/bin/python scrape_categories.py  # ~10 с: офіційні категорії (пошук)
 .venv/bin/python scrape_stats.py       # ~5 с: офіційна статистика (API)
+.venv/bin/python extract_responses.py  # тексти хроніки/відмов з кешу (без мережі)
+.venv/bin/python analyze_legality.py   # дедлайни + корпус відмов -> data/legality.json
 .venv/bin/python analyze.py            # метрики + дублі -> data/dashboard_data.json
 .venv/bin/python build_dashboard.py    # збирання dashboard.html
 ```
@@ -28,6 +30,8 @@ python3 -m venv .venv
 | `scraper.py` | Скрейп детальних сторінок → `data/petitions.jsonl` + `data/raw/*.html.gz` |
 | `scrape_categories.py` | Мапа pid→категорія через сесійний пошук → `data/categories.json` |
 | `scrape_stats.py` | Офіційна статистика (користувачі, підписи, напрямки) → `data/official_stats.json` |
+| `extract_responses.py` | Тексти хроніки/обґрунтувань відмов з кешу HTML → `data/responses.jsonl` |
+| `analyze_legality.py` | Дотримання дедлайну ст. 23¹ + корпус відмов → `data/legality.json` |
 | `analyze.py` | Метрики, дублі (TF-IDF), теми → `data/dashboard_data.json` |
 | `template.html` | Шаблон дашборда (плейсхолдери для даних і Chart.js) |
 | `build_dashboard.py` | Інжекція даних → `dashboard.html` |
