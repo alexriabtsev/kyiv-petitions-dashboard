@@ -3,7 +3,7 @@
 Повний аналіз електронних петицій Київради (petition.kyivcity.gov.ua) за 2015–2026
 роки: 9 263 петиції, 7 млн підписів.
 
-**Онлайн:** https://alexriabtsev.github.io/kyiv-petitions-dashboard/
+**Онлайн:** https://alexrb.name/kyiv-petitions-dashboard/
 
 **Локально:** [index.html](index.html) — самодостатній файл, відкривається
 в будь-якому браузері.
