@@ -3,7 +3,9 @@
 Повний аналіз електронних петицій Київради (petition.kyivcity.gov.ua) за 2015–2026
 роки: 9 263 петиції, 7 млн підписів.
 
-**Результат:** [dashboard.html](dashboard.html) — самодостатній файл, відкривається
+**Онлайн:** https://alexriabtsev.github.io/kyiv-petitions-dashboard/
+
+**Локально:** [index.html](index.html) — самодостатній файл, відкривається
 в будь-якому браузері.
 
 ## Як оновити дані
@@ -18,7 +20,7 @@ python3 -m venv .venv
 .venv/bin/python extract_responses.py  # тексти хроніки/відмов з кешу (без мережі)
 .venv/bin/python analyze_legality.py   # дедлайни + корпус відмов -> data/legality.json
 .venv/bin/python analyze.py            # метрики + дублі -> data/dashboard_data.json
-.venv/bin/python build_dashboard.py    # збирання dashboard.html
+.venv/bin/python build_dashboard.py    # збирання index.html (self-contained)
 ```
 
 Скрейпер resumable: повторний запуск дотягує лише нові ID.
@@ -34,7 +36,8 @@ python3 -m venv .venv
 | `analyze_legality.py` | Дотримання дедлайну ст. 23¹ + корпус відмов → `data/legality.json` |
 | `analyze.py` | Метрики, дублі (TF-IDF), теми → `data/dashboard_data.json` |
 | `template.html` | Шаблон дашборда (плейсхолдери для даних і Chart.js) |
-| `build_dashboard.py` | Інжекція даних → `dashboard.html` |
+| `build_dashboard.py` | Інжекція даних → `index.html` |
 
+Опубліковано через GitHub Pages (гілка `main`, корінь репозиторію).
 Деталі рішень: [CHANGELOG.md](CHANGELOG.md) і
 [docs/superpowers/specs/](docs/superpowers/specs/).
